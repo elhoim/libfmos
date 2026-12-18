@@ -25,31 +25,29 @@
 #include <stdlib.h>
 #endif
 
-#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) && !defined( __clang__ ) && !defined( __CYGWIN__ ) && !defined( __SANITIZE_ADDRESS__ )
+#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
+#if !defined( __USE_GNU )
 #define __USE_GNU
-#include <dlfcn.h>
-#undef __USE_GNU
+#define FMOS_TEST_DEFINITION_GNU
 #endif
+
+#include <dlfcn.h>
+
+#if defined( FMOS_TEST_DEFINITION_GNU )
+#undef __USE_GNU
+#undef FMOS_TEST_DEFINITION_GNU
+#endif
+#endif /* defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) */
 
 #include "fmos_test_memory.h"
 
 #if defined( HAVE_FMOS_TEST_MEMORY )
 
-static void *(*fmos_test_real_malloc)(size_t)                       = NULL;
-static void *(*fmos_test_real_realloc)(void *, size_t)              = NULL;
-
-#if defined( OPTIMIZATION_DISABLED )
-static void *(*fmos_test_real_memcpy)(void *, const void *, size_t) = NULL;
-static void *(*fmos_test_real_memset)(void *, int, size_t)          = NULL;
-#endif
-
-int fmos_test_malloc_attempts_before_fail                           = -1;
-int fmos_test_memcpy_attempts_before_fail                           = -1;
-int fmos_test_memset_attempts_before_fail                           = -1;
-int fmos_test_realloc_attempts_before_fail                          = -1;
+static void *(*fmos_test_real_malloc)(size_t) = NULL;
+int fmos_test_malloc_attempts_before_fail     = -1;
 
 /* Custom malloc for testing memory error cases
- * Note this function might fail if compiled with optimation
+ * Note this function might fail if compiled with optimization
  * Returns a pointer to newly allocated data or NULL
  */
 void *malloc(
@@ -62,6 +60,11 @@ void *malloc(
 		fmos_test_real_malloc = dlsym(
 		                         RTLD_NEXT,
 		                         "malloc" );
+
+		if( fmos_test_real_malloc == NULL )
+		{
+			return( NULL );
+		}
 	}
 	if( fmos_test_malloc_attempts_before_fail == 0 )
 	{
@@ -79,10 +82,11 @@ void *malloc(
 	return( ptr );
 }
 
-#if defined( OPTIMIZATION_DISABLED )
+static void *(*fmos_test_real_memcpy)(void *, const void *, size_t) = NULL;
+int fmos_test_memcpy_attempts_before_fail                           = -1;
 
 /* Custom memcpy for testing memory error cases
- * Note this function might fail if compiled with optimation and as a shared libary therefore it is disabled by default
+ * Note this function might fail if compiled with optimization and as a shared library
  * Returns a pointer to newly allocated data or NULL
  */
 void *memcpy(
@@ -95,6 +99,11 @@ void *memcpy(
 		fmos_test_real_memcpy = dlsym(
 		                         RTLD_NEXT,
 		                         "memcpy" );
+
+		if( fmos_test_real_memcpy == NULL )
+		{
+			return( NULL );
+		}
 	}
 	if( fmos_test_memcpy_attempts_before_fail == 0 )
 	{
@@ -114,8 +123,11 @@ void *memcpy(
 	return( destination );
 }
 
+static void *(*fmos_test_real_memset)(void *, int, size_t) = NULL;
+int fmos_test_memset_attempts_before_fail                  = -1;
+
 /* Custom memset for testing memory error cases
- * Note this function might fail if compiled with optimation and as a shared libary therefore it is disabled by default
+ * Note this function might fail if compiled with optimization and as a shared library
  * Returns a pointer to newly allocated data or NULL
  */
 void *memset(
@@ -128,6 +140,11 @@ void *memset(
 		fmos_test_real_memset = dlsym(
 		                         RTLD_NEXT,
 		                         "memset" );
+
+		if( fmos_test_real_memset == NULL )
+		{
+			return( NULL );
+		}
 	}
 	if( fmos_test_memset_attempts_before_fail == 0 )
 	{
@@ -147,10 +164,11 @@ void *memset(
 	return( ptr );
 }
 
-#endif /* defined( OPTIMIZATION_DISABLED ) */
+static void *(*fmos_test_real_realloc)(void *, size_t) = NULL;
+int fmos_test_realloc_attempts_before_fail             = -1;
 
 /* Custom realloc for testing memory error cases
- * Note this function might fail if compiled with optimation
+ * Note this function might fail if compiled with optimization
  * Returns a pointer to reallocated data or NULL
  */
 void *realloc(
@@ -162,6 +180,11 @@ void *realloc(
 		fmos_test_real_realloc = dlsym(
 		                          RTLD_NEXT,
 		                          "realloc" );
+
+		if( fmos_test_real_realloc == NULL )
+		{
+			return( NULL );
+		}
 	}
 	if( fmos_test_realloc_attempts_before_fail == 0 )
 	{
@@ -181,3 +204,4 @@ void *realloc(
 }
 
 #endif /* defined( HAVE_FMOS_TEST_MEMORY ) */
+
