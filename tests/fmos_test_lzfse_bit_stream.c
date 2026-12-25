@@ -356,6 +356,8 @@ on_error:
 int fmos_test_lzfse_bit_stream_get_value(
      void )
 {
+	uint8_t byte_stream[ 6 ]               = { 0x11, 0x22, 0x33, 0x44, 0x55, 0x66 };
+
 	libfmos_lzfse_bit_stream_t *bit_stream = NULL;
 	libcerror_error_t *error               = NULL;
 	uint32_t value_32bit                   = 0;
@@ -405,10 +407,10 @@ int fmos_test_lzfse_bit_stream_get_value(
 	 bit_stream->byte_stream_offset,
 	 (size_t) 35 );
 
-	FMOS_TEST_ASSERT_EQUAL_UINT32(
+	FMOS_TEST_ASSERT_EQUAL_UINT64(
 	 "bit_stream->bit_buffer",
 	 bit_stream->bit_buffer,
-	 (uint32_t) 0x00000000UL );
+	 (uint64_t) 0x00000000UL );
 
 	FMOS_TEST_ASSERT_EQUAL_UINT8(
 	 "bit_stream->bit_buffer_size",
@@ -438,17 +440,17 @@ int fmos_test_lzfse_bit_stream_get_value(
 	FMOS_TEST_ASSERT_EQUAL_SIZE(
 	 "bit_stream->byte_stream_offset",
 	 bit_stream->byte_stream_offset,
-	 (size_t) 34 );
+	 (size_t) 31 );
 
-	FMOS_TEST_ASSERT_EQUAL_UINT32(
+	FMOS_TEST_ASSERT_EQUAL_UINT64(
 	 "bit_stream->bit_buffer",
 	 bit_stream->bit_buffer,
-	 (uint32_t) 0x00000003UL );
+	 (uint64_t) 0x03a79f45UL );
 
 	FMOS_TEST_ASSERT_EQUAL_UINT8(
 	 "bit_stream->bit_buffer_size",
 	 bit_stream->bit_buffer_size,
-	 (uint8_t) 4 );
+	 (uint8_t) 28 );
 
 	result = libfmos_lzfse_bit_stream_get_value(
 	          bit_stream,
@@ -473,17 +475,17 @@ int fmos_test_lzfse_bit_stream_get_value(
 	FMOS_TEST_ASSERT_EQUAL_SIZE(
 	 "bit_stream->byte_stream_offset",
 	 bit_stream->byte_stream_offset,
-	 (size_t) 33 );
+	 (size_t) 31 );
 
-	FMOS_TEST_ASSERT_EQUAL_UINT32(
+	FMOS_TEST_ASSERT_EQUAL_UINT64(
 	 "bit_stream->bit_buffer",
 	 bit_stream->bit_buffer,
-	 (uint32_t) 0x00000000UL );
+	 (uint64_t) 0x00009f45UL );
 
 	FMOS_TEST_ASSERT_EQUAL_UINT8(
 	 "bit_stream->bit_buffer_size",
 	 bit_stream->bit_buffer_size,
-	 (uint8_t) 0 );
+	 (uint8_t) 16 );
 
 	result = libfmos_lzfse_bit_stream_get_value(
 	          bit_stream,
@@ -508,17 +510,17 @@ int fmos_test_lzfse_bit_stream_get_value(
 	FMOS_TEST_ASSERT_EQUAL_SIZE(
 	 "bit_stream->byte_stream_offset",
 	 bit_stream->byte_stream_offset,
-	 (size_t) 30 );
+	 (size_t) 27 );
 
-	FMOS_TEST_ASSERT_EQUAL_UINT32(
+	FMOS_TEST_ASSERT_EQUAL_UINT64(
 	 "bit_stream->bit_buffer",
 	 bit_stream->bit_buffer,
-	 (uint32_t) 0x00000000UL );
+	 (uint64_t) 0x0083d331UL );
 
 	FMOS_TEST_ASSERT_EQUAL_UINT8(
 	 "bit_stream->bit_buffer_size",
 	 bit_stream->bit_buffer_size,
-	 (uint8_t) 0 );
+	 (uint8_t) 24 );
 
 	/* Test reading 32 bits across multiple bit-buffer refills
 	 */
@@ -565,17 +567,17 @@ int fmos_test_lzfse_bit_stream_get_value(
 	FMOS_TEST_ASSERT_EQUAL_SIZE(
 	 "bit_stream->byte_stream_offset",
 	 bit_stream->byte_stream_offset,
-	 (size_t) 25 );
+	 (size_t) 23 );
 
-	FMOS_TEST_ASSERT_EQUAL_UINT32(
+	FMOS_TEST_ASSERT_EQUAL_UINT64(
 	 "bit_stream->bit_buffer",
 	 bit_stream->bit_buffer,
-	 (uint32_t) 0x00000007UL );
+	 (uint64_t) 0x0007e796UL );
 
 	FMOS_TEST_ASSERT_EQUAL_UINT8(
 	 "bit_stream->bit_buffer_size",
 	 bit_stream->bit_buffer_size,
-	 (uint8_t) 4 );
+	 (uint8_t) 20 );
 
 	/* Test error cases
 	 */
@@ -670,6 +672,106 @@ int fmos_test_lzfse_bit_stream_get_value(
 	FMOS_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
+
+	/* Test reading values up to the start of the byte stream
+	 */
+	result = libfmos_lzfse_bit_stream_initialize(
+	          &bit_stream,
+	          byte_stream,
+	          6,
+	          &error );
+
+	FMOS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfmos_lzfse_bit_stream_get_value(
+	          bit_stream,
+	          12,
+	          &value_32bit,
+	          &error );
+
+	FMOS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FMOS_TEST_ASSERT_EQUAL_UINT32(
+	 "value_32bit",
+	 value_32bit,
+	 (uint32_t) 0x00000665UL );
+
+	FMOS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfmos_lzfse_bit_stream_get_value(
+	          bit_stream,
+	          32,
+	          &value_32bit,
+	          &error );
+
+	FMOS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FMOS_TEST_ASSERT_EQUAL_UINT32(
+	 "value_32bit",
+	 value_32bit,
+	 (uint32_t) 0x54433221UL );
+
+	FMOS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfmos_lzfse_bit_stream_get_value(
+	          bit_stream,
+	          4,
+	          &value_32bit,
+	          &error );
+
+	FMOS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FMOS_TEST_ASSERT_EQUAL_UINT32(
+	 "value_32bit",
+	 value_32bit,
+	 (uint32_t) 0x00000001UL );
+
+	FMOS_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfmos_lzfse_bit_stream_get_value(
+	          bit_stream,
+	          1,
+	          &value_32bit,
+	          &error );
+
+	FMOS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FMOS_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfmos_lzfse_bit_stream_free(
+	          &bit_stream,
+	          &error );
+
+	FMOS_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
 
 	return( 1 );
 
