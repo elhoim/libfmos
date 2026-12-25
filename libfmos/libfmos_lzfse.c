@@ -1449,7 +1449,6 @@ int libfmos_lzfse_read_lmd_values(
 	int32_t d_value                                          = -1;
 	int32_t d_value_state                                    = 0;
 	int32_t l_value                                          = 0;
-	int32_t l_value_index                                    = 0;
 	int32_t l_value_state                                    = 0;
 	int32_t literal_value_index                              = 0;
 	int32_t m_value                                          = 0;
@@ -1752,12 +1751,24 @@ int libfmos_lzfse_read_lmd_values(
 
 			return( -1 );
 		}
-		for( l_value_index = 0;
-		     l_value_index < l_value;
-		     l_value_index++ )
+		if( l_value > 0 )
 		{
-			uncompressed_data[ safe_uncompressed_data_offset++ ] = literal_values[ literal_value_index + l_value_index ];
+			if( memory_copy(
+			     &( uncompressed_data[ safe_uncompressed_data_offset ] ),
+			     &( literal_values[ literal_value_index ] ),
+			     (size_t) l_value ) == NULL )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_MEMORY,
+				 LIBCERROR_MEMORY_ERROR_COPY_FAILED,
+				 "%s: unable to copy literal values to uncompressed data.",
+				 function );
+
+				return( -1 );
+			}
 		}
+		safe_uncompressed_data_offset    += l_value;
 		literal_value_index              += l_value;
 		remaining_uncompressed_data_size -= l_value;
 
@@ -1786,13 +1797,37 @@ int libfmos_lzfse_read_lmd_values(
 
 			return( -1 );
 		}
-		for( m_value_index = 0;
-		     m_value_index < m_value;
-		     m_value_index++ )
+		/* Note that the source and destination of a match can overlap
+		 */
+		if( ( m_value > 0 )
+		 && ( m_value <= d_value ) )
 		{
-			uncompressed_data[ safe_uncompressed_data_offset ] = uncompressed_data[ safe_uncompressed_data_offset - d_value ];
+			if( memory_copy(
+			     &( uncompressed_data[ safe_uncompressed_data_offset ] ),
+			     &( uncompressed_data[ safe_uncompressed_data_offset - d_value ] ),
+			     (size_t) m_value ) == NULL )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_MEMORY,
+				 LIBCERROR_MEMORY_ERROR_COPY_FAILED,
+				 "%s: unable to copy match to uncompressed data.",
+				 function );
 
-			safe_uncompressed_data_offset++;
+				return( -1 );
+			}
+			safe_uncompressed_data_offset += m_value;
+		}
+		else
+		{
+			for( m_value_index = 0;
+			     m_value_index < m_value;
+			     m_value_index++ )
+			{
+				uncompressed_data[ safe_uncompressed_data_offset ] = uncompressed_data[ safe_uncompressed_data_offset - d_value ];
+
+				safe_uncompressed_data_offset++;
+			}
 		}
 		remaining_uncompressed_data_size -= m_value;
 	}
