@@ -812,8 +812,8 @@ int libfmos_lzfse_read_block_v2_header(
 			 0 );
 		}
 #endif
-		if( ( header_size > compressed_data_size )
-		 || ( safe_compressed_data_offset > ( compressed_data_size - header_size ) ) )
+		if( ( ( header_size - 32 ) > compressed_data_size )
+		 || ( safe_compressed_data_offset > ( compressed_data_size - ( header_size - 32 ) ) ) )
 		{
 			libcerror_error_set(
 			 error,
