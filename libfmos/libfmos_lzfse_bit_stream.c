@@ -173,11 +173,8 @@ int libfmos_lzfse_bit_stream_get_value(
      uint32_t *value_32bit,
      libcerror_error_t **error )
 {
-	static char *function            = "libfmos_lzfse_bit_stream_get_value";
-	uint32_t read_value_32bit        = 0;
-	uint32_t safe_value_32bit        = 0;
-	uint8_t read_number_of_bits      = 0;
-	uint8_t remaining_number_of_bits = 0;
+	static char *function       = "libfmos_lzfse_bit_stream_get_value";
+	uint32_t stream_value_32bit = 0;
 
 	if( bit_stream == NULL )
 	{
@@ -212,59 +209,45 @@ int libfmos_lzfse_bit_stream_get_value(
 
 		return( -1 );
 	}
-	remaining_number_of_bits = number_of_bits;
-
-	while( remaining_number_of_bits > 0 )
+	while( bit_stream->bit_buffer_size < number_of_bits )
 	{
-		while( ( remaining_number_of_bits > bit_stream->bit_buffer_size )
-		    && ( bit_stream->bit_buffer_size <= 24 ) )
+		if( bit_stream->byte_stream_offset == 0 )
 		{
-			if( bit_stream->byte_stream_offset == 0 )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
-				 "%s: invalid byte stream offset value out of bounds.",
-				 function );
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+			 "%s: invalid byte stream offset value out of bounds.",
+			 function );
 
-				return( -1 );
-			}
+			return( -1 );
+		}
+		if( bit_stream->byte_stream_offset >= 4 )
+		{
+			bit_stream->byte_stream_offset -= 4;
+
+			byte_stream_copy_to_uint32_little_endian(
+			 &( bit_stream->byte_stream[ bit_stream->byte_stream_offset ] ),
+			 stream_value_32bit );
+
+			bit_stream->bit_buffer     <<= 32;
+			bit_stream->bit_buffer      |= stream_value_32bit;
+			bit_stream->bit_buffer_size += 32;
+		}
+		else
+		{
 			bit_stream->byte_stream_offset -= 1;
 
 			bit_stream->bit_buffer     <<= 8;
 			bit_stream->bit_buffer      |= bit_stream->byte_stream[ bit_stream->byte_stream_offset ];
 			bit_stream->bit_buffer_size += 8;
 		}
-		if( remaining_number_of_bits < bit_stream->bit_buffer_size )
-		{
-			read_number_of_bits = remaining_number_of_bits;
-		}
-		else
-		{
-			read_number_of_bits = bit_stream->bit_buffer_size;
-		}
-		read_value_32bit = bit_stream->bit_buffer;
-
-		if( remaining_number_of_bits < number_of_bits )
-		{
-			safe_value_32bit <<= remaining_number_of_bits;
-		}
-		bit_stream->bit_buffer_size -= read_number_of_bits;
-		read_value_32bit           >>= bit_stream->bit_buffer_size;
-
-		if( bit_stream->bit_buffer_size > 0 )
-		{
-			bit_stream->bit_buffer &= 0xffffffffUL >> ( 32 - bit_stream->bit_buffer_size );
-		}
-		else
-		{
-			bit_stream->bit_buffer = 0;
-		}
-		safe_value_32bit         |= read_value_32bit;
-		remaining_number_of_bits -= read_number_of_bits;
 	}
-	*value_32bit = safe_value_32bit;
+	bit_stream->bit_buffer_size -= number_of_bits;
+
+	*value_32bit = (uint32_t) ( bit_stream->bit_buffer >> bit_stream->bit_buffer_size );
+
+	bit_stream->bit_buffer &= ( (uint64_t) 1 << bit_stream->bit_buffer_size ) - 1;
 
 	return( 1 );
 }
